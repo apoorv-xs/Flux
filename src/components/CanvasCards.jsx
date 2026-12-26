@@ -149,20 +149,13 @@ export default function CanvasCards({
           const size = 36;
           const isSelected = selectedNodeId === node.id;
 
-          let borderCol = 'var(--accent-violet)';
-          let glowCol = 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.4)';
+          const borderCol = isSelected ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 255, 255, 0.45)';
+          const iconCol = isSelected ? '#ffffff' : 'rgba(244, 244, 245, 0.85)';
           let IconComponent = Wind;
 
           if (node.type === 'emitter') {
-            const r = Math.round((node.color?.[0] || 0.6) * 255);
-            const g = Math.round((node.color?.[1] || 0.1) * 255);
-            const b = Math.round((node.color?.[2] || 1.0) * 255);
-            borderCol = `rgb(${r}, ${g}, ${b})`;
-            glowCol = `rgba(${r}, ${g}, ${b}, 0.5)`;
             IconComponent = Radio;
           } else if (node.type === 'vortex') {
-            borderCol = 'var(--accent-cyan)';
-            glowCol = 'rgba(0, 240, 255, 0.5)';
             IconComponent = Orbit;
           }
 
@@ -180,20 +173,18 @@ export default function CanvasCards({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'grab',
-                background: isSelected ? 'rgba(0, 0, 0, 0.85)' : 'rgba(8, 6, 16, 0.75)',
-                backdropFilter: 'blur(8px)',
-                WebkitBackdropFilter: 'blur(8px)',
-                border: `1.5px solid ${borderCol}`,
-                boxShadow: isSelected
-                  ? `0 0 15px ${glowCol}, inset 0 0 8px ${glowCol}`
-                  : `0 4px 12px rgba(0,0,0,0.6), 0 0 5px ${glowCol}`,
+                background: isSelected ? 'rgba(24, 24, 27, 0.88)' : 'rgba(12, 12, 15, 0.65)',
+                backdropFilter: 'blur(10px)',
+                WebkitBackdropFilter: 'blur(10px)',
+                border: `1px solid ${borderCol}`,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
                 pointerEvents: 'auto',
-                transition: 'border-color 0.2s, box-shadow 0.2s'
+                transition: 'border-color 0.15s, background 0.15s'
               }}
               onMouseDown={(e) => startDragNode(e, node)}
               onDoubleClick={(e) => e.stopPropagation()}
             >
-              <IconComponent size={14} style={{ color: borderCol }} />
+              <IconComponent size={13} style={{ color: iconCol }} />
 
               {node.type === 'windTunnel' && (
                 <div

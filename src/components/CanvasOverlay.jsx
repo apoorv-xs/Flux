@@ -50,7 +50,7 @@ export default function CanvasOverlay({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--accent-cyan)" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="rgba(255,255,255,0.45)" />
         </marker>
         <marker
           id="arrow-violet"
@@ -61,7 +61,7 @@ export default function CanvasOverlay({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--accent-violet)" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="rgba(255,255,255,0.45)" />
         </marker>
       </defs>
 
@@ -85,27 +85,27 @@ export default function CanvasOverlay({
                 y1={screenPos.y}
                 x2={endX}
                 y2={endY}
-                stroke="var(--accent-cyan)"
-                strokeWidth={2 * zoom}
+                stroke="rgba(255,255,255,0.4)"
+                strokeWidth={1.5 * zoom}
                 markerEnd="url(#arrow)"
                 className="vector-pulse"
               />
               <circle
                 cx={screenPos.x}
                 cy={screenPos.y}
-                r={8 * zoom}
-                fill="var(--accent-indigo)"
-                stroke="var(--accent-cyan)"
-                strokeWidth={1.5}
+                r={7 * zoom}
+                fill="rgba(12,12,15,0.75)"
+                stroke="rgba(255,255,255,0.45)"
+                strokeWidth={1.25}
               />
               <circle
                 cx={endX}
                 cy={endY}
-                r={7 * zoom}
-                fill="var(--accent-cyan)"
-                stroke="#ffffff"
-                strokeWidth={1.5}
-                style={{ cursor: 'alias', pointerEvents: 'auto', filter: 'drop-shadow(0 0 4px var(--accent-cyan))' }}
+                r={5.5 * zoom}
+                fill="#f4f4f5"
+                stroke="#09090b"
+                strokeWidth={1.25}
+                style={{ cursor: 'alias', pointerEvents: 'auto' }}
                 onMouseDown={(e) => startRotateNode(e, node)}
               />
             </g>
@@ -130,19 +130,19 @@ export default function CanvasOverlay({
                 y1={cy - wy}
                 x2={cx + wx}
                 y2={cy + wy}
-                stroke="var(--accent-violet)"
-                strokeWidth={3 * zoom}
+                stroke="rgba(255,255,255,0.4)"
+                strokeWidth={2 * zoom}
                 markerEnd="url(#arrow-violet)"
                 className="vector-pulse"
               />
               <circle
                 cx={cx + wx}
                 cy={cy + wy}
-                r={7 * zoom}
-                fill="var(--accent-violet)"
-                stroke="#ffffff"
-                strokeWidth={1.5}
-                style={{ cursor: 'alias', pointerEvents: 'auto', filter: 'drop-shadow(0 0 4px var(--accent-violet))' }}
+                r={5.5 * zoom}
+                fill="#f4f4f5"
+                stroke="#09090b"
+                strokeWidth={1.25}
+                style={{ cursor: 'alias', pointerEvents: 'auto' }}
                 onMouseDown={(e) => startRotateNode(e, node)}
               />
             </g>

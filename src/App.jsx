@@ -58,34 +58,34 @@ export default function App() {
       y: 280,
       width: 340,
       height: 150,
-      cardBorderRadius: 24,
-      label: 'FLUX STUDIO',
+      cardBorderRadius: 20,
+      label: 'FLUX',
       cardTitleText: 'FLUX',
-      cardSubtext: 'WebGL2 Fluid Dynamics',
+      cardSubtext: 'Drag fluid or move this card',
       elementClass: 'card',
-      cardBgType: 'gradient',
-      cardBgColor1: '#14082a',
-      cardBgColor2: '#090314',
+      cardBgType: 'solid',
+      cardBgColor1: '#0c0c0f',
+      cardBgColor2: '#0c0c0f',
       cardBgAngle: 135,
-      cardBgOpacity: 0.28,
-      cardBlur: 24,
+      cardBgOpacity: 0.48,
+      cardBlur: 22,
       cardBorderWidth: 1,
       cardBorderStyle: 'solid',
-      cardBorderColor: '#ffffff',
-      cardBorderOpacity: 0.16,
-      cardTextColor: '#FFFFFF',
+      cardBorderColor: '#FFFFFF',
+      cardBorderOpacity: 0.14,
+      cardTextColor: '#F4F4F5',
       cardFontSize: 22,
-      cardTitleWeight: '800',
-      cardTitleLetterSpacing: 6,
-      cardSubColor: '#67e8f9',
-      cardSubSize: 10,
-      cardSubWeight: '500',
-      cardSubLetterSpacing: 2,
-      cardShadowColor: '#00E5FF',
-      cardShadowOpacity: 0.18,
+      cardTitleWeight: '700',
+      cardTitleLetterSpacing: 3,
+      cardSubColor: '#A1A1AA',
+      cardSubSize: 11,
+      cardSubWeight: '400',
+      cardSubLetterSpacing: 0.4,
+      cardShadowColor: '#000000',
+      cardShadowOpacity: 0.45,
       cardShadowX: 0,
-      cardShadowY: 16,
-      cardShadowBlur: 40,
+      cardShadowY: 12,
+      cardShadowBlur: 32,
       cardShadowSpread: 0,
       collider: true,
       burner: false,
@@ -145,23 +145,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedNodeId]);
 
-  // Sync smokeColor to CSS custom properties for dynamic theming
-  useEffect(() => {
-    const r = Math.round(smokeColor[0] * 255);
-    const g = Math.round(smokeColor[1] * 255);
-    const b = Math.round(smokeColor[2] * 255);
-    const root = document.documentElement;
-    root.style.setProperty('--accent-r', r);
-    root.style.setProperty('--accent-g', g);
-    root.style.setProperty('--accent-b', b);
-    root.style.setProperty('--accent-violet', `rgb(${r}, ${g}, ${b})`);
-    // Text colors: brightened version for labels/titles, dimmed for muted
-    const brighten = (v, amount) => Math.min(255, Math.round(v * amount));
-    const dim = (v, amount) => Math.max(0, Math.round(v * amount));
-    root.style.setProperty('--text-secondary', `rgb(${brighten(r, 1.15)}, ${brighten(g, 1.15)}, ${brighten(b, 1.15)})`);
-    root.style.setProperty('--text-muted', `rgb(${dim(r, 0.55)}, ${dim(g, 0.55)}, ${dim(b, 0.55)})`);
-  }, [smokeColor]);
-
   // Reset simulation trigger
   const handleResetSimulation = () => {
     // Clear WebGL buffers and reset node states
@@ -203,23 +186,22 @@ export default function App() {
       {/* 2. Floating Top Header */}
       <header className="glass-panel flux-header">
         <div className="flux-brand">
-          <Waves size={18} style={{ color: 'var(--accent-violet)', flexShrink: 0 }} />
-          <span className="flux-brand-title">
-            FLUX <span className="flux-brand-sub" style={{ color: 'var(--text-secondary)' }}>// SPATIAL FLUID DYNAMICS STUDIO</span>
-          </span>
+          <Waves size={16} style={{ color: '#f4f4f5', flexShrink: 0 }} />
+          <span className="flux-brand-title">FLUX</span>
+          <span className="flux-brand-tag">WebGL2</span>
         </div>
 
         {/* System Operations toggles */}
         <div className="flux-header-actions">
           <button
-            className={`btn-neon ${isPlayMode ? '' : 'secondary'}`}
+            className={`btn-neon ${isPlayMode ? 'active' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
             onClick={() => setIsPlayMode(!isPlayMode)}
             title={isPlayMode ? 'Pause Physics' : 'Resume Physics'}
             aria-label={isPlayMode ? 'Pause Physics' : 'Resume Physics'}
           >
             {isPlayMode ? <Pause size={11} /> : <Play size={11} />}
-            <span className="flux-btn-label">{isPlayMode ? 'Pause Physics' : 'Resume Physics'}</span>
+            <span className="flux-btn-label">{isPlayMode ? 'Pause' : 'Play'}</span>
           </button>
 
           <button
