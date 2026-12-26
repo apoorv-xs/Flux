@@ -30,7 +30,11 @@ uniform float uRadius;
 uniform float uAspectRatio;
 void main() {
   vec2 p = vUv - uPoint;
-  p.x *= uAspectRatio;
+  if (uAspectRatio >= 1.0) {
+    p.x *= uAspectRatio;
+  } else {
+    p.y /= uAspectRatio;
+  }
   float splat = exp(-dot(p, p) / uRadius);
   vec3 base = texture(uSource, vUv).xyz;
   fragColor = vec4(base + uColor * splat, 1.0);
@@ -58,12 +62,71 @@ void main() {
   
   // Trace back in time
   vec2 vel = texture(uVelocity, vUv).xy;
-  vec2 coord = vUv - uDt * uTexelSize * vel;
+  vec2 coord = vUv - uDt * vel;
   
   // Clamp boundaries to prevent sampling outside range
   coord = clamp(coord, 0.001, 0.999);
   
   fragColor = uDissipation * texture(uSource, coord);
+}
+`;
+
+const CURL_SHADER_SRC = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+uniform sampler2D uObstacles;
+uniform vec2 uTexelSize;
+
+void main() {
+  float oC = texture(uObstacles, vUv).r;
+  if (oC > 0.1) {
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+
+  float L = texture(uVelocity, vUv - vec2(uTexelSize.x, 0.0)).y;
+  float R = texture(uVelocity, vUv + vec2(uTexelSize.x, 0.0)).y;
+  float B = texture(uVelocity, vUv - vec2(0.0, uTexelSize.y)).x;
+  float T = texture(uVelocity, vUv + vec2(0.0, uTexelSize.y)).x;
+
+  float vorticity = 0.5 * ((R - L) - (T - B));
+  fragColor = vec4(vorticity, 0.0, 0.0, 1.0);
+}
+`;
+
+const VORTICITY_SHADER_SRC = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+uniform sampler2D uCurl;
+uniform sampler2D uObstacles;
+uniform vec2 uTexelSize;
+uniform float uCurlStrength;
+uniform float uDt;
+
+void main() {
+  float oC = texture(uObstacles, vUv).r;
+  if (oC > 0.1) {
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+
+  float L = abs(texture(uCurl, vUv - vec2(uTexelSize.x, 0.0)).r);
+  float R = abs(texture(uCurl, vUv + vec2(uTexelSize.x, 0.0)).r);
+  float B = abs(texture(uCurl, vUv - vec2(0.0, uTexelSize.y)).r);
+  float T = abs(texture(uCurl, vUv + vec2(0.0, uTexelSize.y)).r);
+  float C = texture(uCurl, vUv).r;
+
+  vec2 force = 0.5 * vec2(T - B, L - R);
+  float len = length(force) + 0.0001;
+  force = (force / len) * uCurlStrength * C;
+
+  vec2 vel = texture(uVelocity, vUv).xy;
+  vec2 nextVel = clamp(vel + force * uDt, vec2(-3.5), vec2(3.5));
+  fragColor = vec4(nextVel, 0.0, 1.0);
 }
 `;
 
@@ -187,11 +250,16 @@ uniform sampler2D uVelocity;
 uniform sampler2D uObstacles;
 uniform int uRenderMode; // 0: Dye, 1: Velocity, 2: Obstacles
 
+vec3 acesToneMap(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
 void main() {
   float obstacle = texture(uObstacles, vUv).r;
   
   if (uRenderMode == 0) {
-    vec3 color = texture(uDye, vUv).rgb;
+    vec3 color = max(texture(uDye, vUv).rgb * 1.15, vec3(0.0));
+    color = acesToneMap(color);
     // Blend fluid dye under obstacles for real frosted-glass backdrops
     if (obstacle > 0.1) {
       fragColor = vec4(color * 0.7 + vec3(0.06, 0.04, 0.1) * 0.3, 1.0);
@@ -244,8 +312,12 @@ export class FluidSolver {
   gl: WebGL2RenderingContext;
   simWidth: number;
   simHeight: number;
+  dyeWidth: number;
+  dyeHeight: number;
   splatProgram: WebGLProgram;
   advectProgram: WebGLProgram;
+  curlProgram: WebGLProgram;
+  vorticityProgram: WebGLProgram;
   divergenceProgram: WebGLProgram;
   jacobiProgram: WebGLProgram;
   subtractProgram: WebGLProgram;
@@ -257,22 +329,31 @@ export class FluidSolver {
   dye: ReturnType<FluidSolver['createDoubleBuffer']>;
   pressure: ReturnType<FluidSolver['createDoubleBuffer']>;
   divergence: ReturnType<FluidSolver['createBufferObject']>;
+  curl: ReturnType<FluidSolver['createBufferObject']>;
   vao!: WebGLVertexArrayObject;
 
-  constructor(gl: WebGL2RenderingContext, simWidth = 256, simHeight = 256) {
+  constructor(gl: WebGL2RenderingContext, simWidth = 256, simHeight = 256, dyeWidth = 512, dyeHeight = 512) {
     this.gl = gl;
     this.simWidth = simWidth;
     this.simHeight = simHeight;
+    this.dyeWidth = dyeWidth;
+    this.dyeHeight = dyeHeight;
 
-    // Check extensions for float textures in WebGL2
-    const ext = gl.getExtension("EXT_color_buffer_float");
-    if (!ext) {
-      console.warn("EXT_color_buffer_float not supported. Trying half-float...");
+    // Check extensions for float/half-float renderable + linear-filtered textures in WebGL2
+    const extFloat = gl.getExtension("EXT_color_buffer_float");
+    const extLinear = gl.getExtension("OES_texture_half_float_linear");
+    if (!extFloat) {
+      console.warn("EXT_color_buffer_float not supported. Checking half-float/fallback FBO support...");
+    }
+    if (!extLinear) {
+      console.warn("OES_texture_half_float_linear not supported. Using fallback filtering if needed.");
     }
 
     // Compile programs
     this.splatProgram = createProgram(gl, VERTEX_SHADER_SRC, SPLAT_SHADER_SRC);
     this.advectProgram = createProgram(gl, VERTEX_SHADER_SRC, ADVECT_SHADER_SRC);
+    this.curlProgram = createProgram(gl, VERTEX_SHADER_SRC, CURL_SHADER_SRC);
+    this.vorticityProgram = createProgram(gl, VERTEX_SHADER_SRC, VORTICITY_SHADER_SRC);
     this.divergenceProgram = createProgram(gl, VERTEX_SHADER_SRC, DIVERGENCE_SHADER_SRC);
     this.jacobiProgram = createProgram(gl, VERTEX_SHADER_SRC, JACOBI_SHADER_SRC);
     this.subtractProgram = createProgram(gl, VERTEX_SHADER_SRC, SUBTRACT_SHADER_SRC);
@@ -307,14 +388,45 @@ export class FluidSolver {
       null
     );
 
-    // Initialize double buffers
-    // Format: RGBA16F (for velocity/density) and R16F (for pressure/divergence)
-    this.velocity = this.createDoubleBuffer(this.simWidth, this.simHeight, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
-    this.dye = this.createDoubleBuffer(this.simWidth, this.simHeight, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
-    this.pressure = this.createDoubleBuffer(this.simWidth, this.simHeight, gl.R16F, gl.RED, gl.HALF_FLOAT);
-    this.divergence = this.createBufferObject(this.simWidth, this.simHeight, gl.R16F, gl.RED, gl.HALF_FLOAT);
+    // Verify half-float FBO completeness and fall back cleanly if unsupported
+    const supportHalfFloat = Boolean(extFloat) && this.testFboSupport(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
+    const rgbaInternal = supportHalfFloat ? gl.RGBA16F : gl.RGBA8;
+    const rgbaType = supportHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+    const rInternal = supportHalfFloat ? gl.R16F : gl.R8;
+    const rType = supportHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+
+    if (!supportHalfFloat) {
+      console.warn("Half-float FBO incomplete on this GPU. Falling back to 8-bit render targets.");
+    }
+
+    // Initialize buffers (velocity/pressure/divergence/curl at 256x256, dye at 512x512)
+    this.velocity = this.createDoubleBuffer(this.simWidth, this.simHeight, rgbaInternal, gl.RGBA, rgbaType);
+    this.dye = this.createDoubleBuffer(this.dyeWidth, this.dyeHeight, rgbaInternal, gl.RGBA, rgbaType);
+    this.pressure = this.createDoubleBuffer(this.simWidth, this.simHeight, rInternal, gl.RED, rType);
+    this.divergence = this.createBufferObject(this.simWidth, this.simHeight, rInternal, gl.RED, rType);
+    this.curl = this.createBufferObject(this.simWidth, this.simHeight, rInternal, gl.RED, rType);
 
     this.initAttributes();
+  }
+
+  testFboSupport(internalFormat: number, format: number, type: number): boolean {
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    const fbo = gl.createFramebuffer();
+    if (!tex || !fbo) return false;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, format, type, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fbo);
+    gl.deleteTexture(tex);
+    return status === gl.FRAMEBUFFER_COMPLETE;
   }
 
   createBufferObject(w: number, h: number, internalFormat: number, format: number, type: number) {
@@ -339,6 +451,8 @@ export class FluidSolver {
     const fbo2 = this.createBufferObject(w, h, internalFormat, format, type);
 
     return {
+      width: w,
+      height: h,
       get read() {
         return fbo1;
       },
@@ -381,9 +495,9 @@ export class FluidSolver {
   }
 
   // Injects splats (dye or velocity forces)
-  splat(fbo: { read: { texture: WebGLTexture }; write: { fbo: WebGLFramebuffer }; swap(): void }, x: number, y: number, color: number[], radius: number, aspect: number) {
+  splat(fbo: { width: number; height: number; read: { texture: WebGLTexture }; write: { fbo: WebGLFramebuffer }; swap(): void }, x: number, y: number, color: number[], radius: number, aspect: number) {
     const gl = this.gl;
-    gl.viewport(0, 0, this.simWidth, this.simHeight);
+    gl.viewport(0, 0, fbo.width, fbo.height);
     gl.useProgram(this.splatProgram);
 
     // Bind inputs
@@ -410,12 +524,13 @@ export class FluidSolver {
     const texelX = 1.0 / this.simWidth;
     const texelY = 1.0 / this.simHeight;
 
-    // 1. Advect velocity field
+    // 1. Advect velocity field (viscosity wired to velocity dissipation)
+    const velDissipation = Math.min(0.98, Math.max(0.93, 1.0 - viscosity * 0.04));
     gl.viewport(0, 0, this.simWidth, this.simHeight);
     gl.useProgram(this.advectProgram);
     gl.uniform2f(gl.getUniformLocation(this.advectProgram, "uTexelSize"), texelX, texelY);
     gl.uniform1f(gl.getUniformLocation(this.advectProgram, "uDt"), dt);
-    gl.uniform1f(gl.getUniformLocation(this.advectProgram, "uDissipation"), 1.0); // Velocity dissipation
+    gl.uniform1f(gl.getUniformLocation(this.advectProgram, "uDissipation"), velDissipation);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.velocity.read.texture);
@@ -434,8 +549,10 @@ export class FluidSolver {
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     this.velocity.swap();
 
-    // 2. Advect dye (smoke) field
+    // 2. Advect dye (smoke) field at 512x512 resolution
+    gl.viewport(0, 0, this.dyeWidth, this.dyeHeight);
     gl.useProgram(this.advectProgram);
+    gl.uniform2f(gl.getUniformLocation(this.advectProgram, "uTexelSize"), 1.0 / this.dyeWidth, 1.0 / this.dyeHeight);
     gl.uniform1f(gl.getUniformLocation(this.advectProgram, "uDissipation"), dissipation);
 
     gl.activeTexture(gl.TEXTURE0);
@@ -449,6 +566,46 @@ export class FluidSolver {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.dye.write.fbo);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     this.dye.swap();
+
+    // Restore 256x256 sim viewport for curl, vorticity, divergence, pressure, projection
+    gl.viewport(0, 0, this.simWidth, this.simHeight);
+
+    // 2b. Compute Curl (R16F)
+    gl.useProgram(this.curlProgram);
+    gl.uniform2f(gl.getUniformLocation(this.curlProgram, "uTexelSize"), texelX, texelY);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.velocity.read.texture);
+    gl.uniform1i(gl.getUniformLocation(this.curlProgram, "uVelocity"), 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.obstacleTexture);
+    gl.uniform1i(gl.getUniformLocation(this.curlProgram, "uObstacles"), 1);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.curl.fbo);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // 2c. Apply Vorticity Confinement (swirling eddies around obstacles)
+    gl.useProgram(this.vorticityProgram);
+    gl.uniform2f(gl.getUniformLocation(this.vorticityProgram, "uTexelSize"), texelX, texelY);
+    gl.uniform1f(gl.getUniformLocation(this.vorticityProgram, "uCurlStrength"), 16.0);
+    gl.uniform1f(gl.getUniformLocation(this.vorticityProgram, "uDt"), dt);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.velocity.read.texture);
+    gl.uniform1i(gl.getUniformLocation(this.vorticityProgram, "uVelocity"), 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.curl.texture);
+    gl.uniform1i(gl.getUniformLocation(this.vorticityProgram, "uCurl"), 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.obstacleTexture);
+    gl.uniform1i(gl.getUniformLocation(this.vorticityProgram, "uObstacles"), 2);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.velocity.write.fbo);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    this.velocity.swap();
 
     // 3. Compute Divergence
     gl.useProgram(this.divergenceProgram);
@@ -578,9 +735,12 @@ export class FluidSolver {
     deleteBuffer(this.pressure.read);
     deleteBuffer(this.pressure.write);
     deleteBuffer(this.divergence);
+    deleteBuffer(this.curl);
     
     gl.deleteProgram(this.splatProgram);
     gl.deleteProgram(this.advectProgram);
+    gl.deleteProgram(this.curlProgram);
+    gl.deleteProgram(this.vorticityProgram);
     gl.deleteProgram(this.divergenceProgram);
     gl.deleteProgram(this.jacobiProgram);
     gl.deleteProgram(this.subtractProgram);

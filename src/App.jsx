@@ -29,9 +29,12 @@ export default function App() {
       type: 'emitter',
       x: 110,
       y: 250,
-      angle: 0.12,
+      angle: -14,
       speed: 75,
       radius: 0.012,
+      emitterMode: 'sweep',
+      emitterSweepSpeed: 1.3,
+      emitterSweepRange: 24,
       color: [0.61, 0.3, 1.0] // Neon ultraviolet
     },
     {
@@ -39,10 +42,12 @@ export default function App() {
       type: 'emitter',
       x: 110,
       y: 410,
-      angle: -0.12,
-      speed: 70,
-      radius: 0.011,
-      color: [0.0, 0.85, 0.95] // Electric cyan
+      angle: 14,
+      speed: 75,
+      emitterMode: 'sweep',
+      emitterSweepSpeed: 1.5,
+      emitterSweepRange: 24,
+      color: [0.0, 0.88, 1.0] // Electric cyan
     },
     {
       id: 'obstacle-1',
@@ -98,8 +103,8 @@ export default function App() {
   const [timeStep, setTimeStep] = useState(0.016);
   const [smokeColor, setSmokeColor] = useState([0.0, 0.94, 1.0]); // Cyan cursor paint
 
-  // Interactive UI layout states
-  const [isInspectorOpen, setIsInspectorOpen] = useState(!isMobileInit);
+  // Interactive UI layout states (Inspector starts closed for full-bleed canvas)
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [isCompilerOpen, setIsCompilerOpen] = useState(false);
   const [activeTool, setActiveTool] = useState('select'); // select, pan, add-*
 
@@ -405,6 +410,16 @@ export default function App() {
           Reset
         </button>
       </div>
+
+      {/* 7. Subtle Bottom-Right Attribution Pill */}
+      <a
+        href="https://apoorv-xs.vercel.app/sprint"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="glass-panel flux-attribution"
+      >
+        Built by Apoorv
+      </a>
     </div>
   );
 }

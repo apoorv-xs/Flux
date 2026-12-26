@@ -107,12 +107,13 @@ export default function Canvas({
     const handleResize = () => {
       const w = containerRef.current.clientWidth;
       const h = containerRef.current.clientHeight;
-      glCanvas.width = w;
-      glCanvas.height = h;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      glCanvas.width = Math.round(w * dpr);
+      glCanvas.height = Math.round(h * dpr);
 
       const obstacleCanvas = obstacleCanvasRef.current;
       obstacleCanvas.width = 512;
-      obstacleCanvas.height = Math.floor(512 * (h / w));
+      obstacleCanvas.height = Math.max(1, Math.floor(512 * (h / Math.max(1, w))));
     };
 
     const handleContextLost = (e) => {
@@ -192,7 +193,9 @@ export default function Canvas({
         return;
       }
 
-      const aspect = glCanvas.width / glCanvas.height;
+      const cssW = glCanvas.clientWidth || glCanvas.width;
+      const cssH = glCanvas.clientHeight || glCanvas.height;
+      const aspect = cssW / Math.max(1, cssH);
       const currentNodes = nodesRef.current;
       const currentZoom = zoomRef.current;
       const currentPanOffset = panOffsetRef.current;

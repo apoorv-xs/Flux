@@ -54,8 +54,8 @@ export function drawObstacleMask(
       const screenW = obstacleNode.width * zoom;
       const screenH = obstacleNode.height * zoom;
 
-      const scaleX = obstacleCanvas.width / glCanvas.width;
-      const scaleY = obstacleCanvas.height / glCanvas.height;
+      const scaleX = obstacleCanvas.width / (glCanvas.clientWidth || glCanvas.width);
+      const scaleY = obstacleCanvas.height / (glCanvas.clientHeight || glCanvas.height);
 
       const ox = screenPos.x * scaleX;
       const oy = screenPos.y * scaleY;
@@ -95,19 +95,21 @@ export function splatEmitter(
 
   if (multiplier > 0.01) {
     const angleRad = (activeAngle * Math.PI) / 180;
-    const forceStrength = (node.speed || 50) * 0.003 * multiplier;
+    const forceStrength = (node.speed || 50) * 0.014 * multiplier;
     const vx = Math.cos(angleRad) * forceStrength;
     const vy = Math.sin(angleRad) * forceStrength;
     const rad = node.radius || 0.015;
 
+    const cssW = glCanvas.clientWidth || glCanvas.width;
+    const cssH = glCanvas.clientHeight || glCanvas.height;
     const sPos = toScreen(node.x, node.y);
-    const normX = sPos.x / glCanvas.width;
-    const normY = 1.0 - (sPos.y / glCanvas.height);
+    const normX = sPos.x / cssW;
+    const normY = 1.0 - (sPos.y / cssH);
 
     solver.splat(solver.velocity, normX, normY, [vx, vy, 0], rad, aspect);
     const col: RGBColor = node.color || [1, 0, 1];
     const density = node.emitterDensity !== undefined ? node.emitterDensity : 1.0;
-    const scaledCol = col.map((c: number) => c * 0.05 * multiplier * density);
+    const scaledCol = col.map((c: number) => c * 0.055 * multiplier * density);
     solver.splat(solver.dye, normX, normY, scaledCol, rad, aspect);
   }
 }
@@ -137,8 +139,8 @@ export function splatWindTunnel(
     const offsetCY = node.y + h / 2 + Math.sin(angleRad) * (h * fraction);
 
     const sPoint = toScreen(offsetCX, offsetCY);
-    const nX = sPoint.x / glCanvas.width;
-    const nY = 1.0 - (sPoint.y / glCanvas.height);
+    const nX = sPoint.x / (glCanvas.clientWidth || glCanvas.width);
+    const nY = 1.0 - (sPoint.y / (glCanvas.clientHeight || glCanvas.height));
 
     if (nX >= 0 && nX <= 1 && nY >= 0 && nY <= 1) {
       solver.splat(solver.velocity, nX, nY, [vx, vy, 0], 0.03, aspect);
@@ -166,8 +168,8 @@ export function splatVortex(
     const py = node.y + Math.sin(theta) * r;
 
     const sPoint = toScreen(px, py);
-    const nX = sPoint.x / glCanvas.width;
-    const nY = 1.0 - (sPoint.y / glCanvas.height);
+    const nX = sPoint.x / (glCanvas.clientWidth || glCanvas.width);
+    const nY = 1.0 - (sPoint.y / (glCanvas.clientHeight || glCanvas.height));
 
     const vx = -Math.sin(theta) * str;
     const vy = Math.cos(theta) * str;
@@ -191,8 +193,8 @@ export function splatBurner(
   const bx = node.x + node.width / 2;
   const by = node.y;
   const sPoint = toScreen(bx, by);
-  const nX = sPoint.x / glCanvas.width;
-  const nY = 1.0 - (sPoint.y / glCanvas.height);
+  const nX = sPoint.x / (glCanvas.clientWidth || glCanvas.width);
+  const nY = 1.0 - (sPoint.y / (glCanvas.clientHeight || glCanvas.height));
 
   const heatForce = 0.05;
   solver.splat(solver.velocity, nX, nY, [0, heatForce, 0], 0.04, aspect);
@@ -234,8 +236,8 @@ export function splatCardEmitter(
       const bx = node.x + node.width / 2;
       const by = node.y + node.height / 2;
       const sPoint = toScreen(bx, by);
-      const nX = sPoint.x / glCanvas.width;
-      const nY = 1.0 - (sPoint.y / glCanvas.height);
+      const nX = sPoint.x / (glCanvas.clientWidth || glCanvas.width);
+      const nY = 1.0 - (sPoint.y / (glCanvas.clientHeight || glCanvas.height));
 
       const angleRad = (activeAngle * Math.PI) / 180;
       const vx = Math.cos(angleRad) * forceStrength;
@@ -297,8 +299,8 @@ export function splatCardEmitter(
 
       points.forEach(pt => {
         const sPoint = toScreen(pt.px, pt.py);
-        const nX = sPoint.x / glCanvas.width;
-        const nY = 1.0 - (sPoint.y / glCanvas.height);
+        const nX = sPoint.x / (glCanvas.clientWidth || glCanvas.width);
+        const nY = 1.0 - (sPoint.y / (glCanvas.clientHeight || glCanvas.height));
         if (nX >= 0 && nX <= 1 && nY >= 0 && nY <= 1) {
           solver.splat(solver.velocity, nX, nY, [pt.vx, pt.vy, 0], rad, aspect);
           const borderDyeScale = 0.4;
@@ -321,16 +323,18 @@ export function splatMouseDrag(
   smokeColor: RGBColor,
   aspect: number
 ): void {
-  const mx = mouse.x / glCanvas.width;
-  const my = 1.0 - (mouse.y / glCanvas.height);
+  const cssW = glCanvas.clientWidth || glCanvas.width;
+  const cssH = glCanvas.clientHeight || glCanvas.height;
+  const mx = mouse.x / cssW;
+  const my = 1.0 - (mouse.y / cssH);
 
-  const forceX = (mouse.x - mouse.px) * 0.005;
-  const forceY = -(mouse.y - mouse.py) * 0.005;
+  const forceX = (mouse.x - mouse.px) * 0.06;
+  const forceY = -(mouse.y - mouse.py) * 0.06;
 
   solver.splat(solver.velocity, mx, my, [forceX, forceY, 0], 0.01, aspect);
 
   if (activeTool === 'select') {
-    const scaledMouseCol = smokeColor.map((c: number) => c * 0.06);
+    const scaledMouseCol = smokeColor.map((c: number) => c * 0.035);
     solver.splat(solver.dye, mx, my, scaledMouseCol, 0.012, aspect);
   }
 
