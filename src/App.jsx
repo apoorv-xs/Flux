@@ -27,63 +27,65 @@ export default function App() {
     {
       id: 'emitter-1',
       type: 'emitter',
-      x: 110,
-      y: 250,
-      angle: -14,
-      speed: 75,
-      radius: 0.012,
+      x: 160,
+      y: 260,
+      angle: -20,
+      speed: 95,
+      radius: 0.011,
       emitterMode: 'sweep',
-      emitterSweepSpeed: 1.3,
-      emitterSweepRange: 24,
-      color: [0.61, 0.3, 1.0] // Neon ultraviolet
+      emitterSweepSpeed: 1.4,
+      emitterSweepRange: 30,
+      chromatic: true,
+      color: [0.85, 0.25, 1.0] // Electric violet-magenta
     },
     {
       id: 'emitter-2',
       type: 'emitter',
-      x: 110,
-      y: 410,
-      angle: 14,
-      speed: 75,
+      x: 160,
+      y: 460,
+      angle: 20,
+      speed: 95,
       emitterMode: 'sweep',
-      emitterSweepSpeed: 1.5,
-      emitterSweepRange: 24,
-      color: [0.0, 0.88, 1.0] // Electric cyan
+      emitterSweepSpeed: 1.65,
+      emitterSweepRange: 30,
+      chromatic: true,
+      color: [0.0, 0.92, 1.0] // Electric cyan
     },
     {
       id: 'obstacle-1',
       type: 'obstacle',
-      x: 350,
-      y: 180,
-      width: 600,
-      height: 300,
-      cardBorderRadius: 16,
+      x: 420,
+      y: 280,
+      width: 340,
+      height: 150,
+      cardBorderRadius: 24,
       label: 'FLUX STUDIO',
-      cardTitleText: 'FLUX STUDIO',
-      cardSubtext: 'Spatial Fluid Dynamics Playground',
+      cardTitleText: 'FLUX',
+      cardSubtext: 'WebGL2 Fluid Dynamics',
       elementClass: 'card',
       cardBgType: 'gradient',
-      cardBgColor1: '#240046',
-      cardBgColor2: '#10002B',
+      cardBgColor1: '#14082a',
+      cardBgColor2: '#090314',
       cardBgAngle: 135,
-      cardBgOpacity: 0.45,
-      cardBlur: 20,
-      cardBorderWidth: 1.5,
+      cardBgOpacity: 0.28,
+      cardBlur: 24,
+      cardBorderWidth: 1,
       cardBorderStyle: 'solid',
-      cardBorderColor: '#00E5FF',
-      cardBorderOpacity: 0.3,
+      cardBorderColor: '#ffffff',
+      cardBorderOpacity: 0.16,
       cardTextColor: '#FFFFFF',
-      cardFontSize: 16,
+      cardFontSize: 22,
       cardTitleWeight: '800',
-      cardTitleLetterSpacing: 2,
-      cardSubColor: '#C77DFF',
+      cardTitleLetterSpacing: 6,
+      cardSubColor: '#67e8f9',
       cardSubSize: 10,
       cardSubWeight: '500',
-      cardSubLetterSpacing: 1,
+      cardSubLetterSpacing: 2,
       cardShadowColor: '#00E5FF',
-      cardShadowOpacity: 0.25,
+      cardShadowOpacity: 0.18,
       cardShadowX: 0,
-      cardShadowY: 10,
-      cardShadowBlur: 25,
+      cardShadowY: 16,
+      cardShadowBlur: 40,
       cardShadowSpread: 0,
       collider: true,
       burner: false,
@@ -109,8 +111,8 @@ export default function App() {
   const [activeTool, setActiveTool] = useState('select'); // select, pan, add-*
 
   // Canvas coordinates offsets (initially centered)
-  const [zoom, setZoom] = useState(isMobileInit ? 0.34 : 0.85);
-  const [panOffset, setPanOffset] = useState(isMobileInit ? { x: 26, y: 310 } : { x: 50, y: 50 });
+  const [zoom, setZoom] = useState(isMobileInit ? 0.45 : 1.0);
+  const [panOffset, setPanOffset] = useState(isMobileInit ? { x: 10, y: 245 } : { x: 160, y: 80 });
 
   // Key hooks (Delete or Backspace to remove nodes, V/H for tool switching)
   useEffect(() => {
@@ -402,8 +404,8 @@ export default function App() {
           style={{ padding: '2px 8px', fontSize: '9px', borderRadius: '6px', height: '22px' }}
           onClick={() => {
             const mobile = window.innerWidth < 768;
-            setZoom(mobile ? 0.34 : 0.85);
-            setPanOffset(mobile ? { x: 26, y: 310 } : { x: 50, y: 50 });
+            setZoom(mobile ? 0.45 : 1.0);
+            setPanOffset(mobile ? { x: 10, y: 245 } : { x: 160, y: 80 });
           }}
           title="Reset View"
         >

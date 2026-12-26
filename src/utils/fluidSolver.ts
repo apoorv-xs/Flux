@@ -254,15 +254,54 @@ vec3 acesToneMap(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
+vec3 boostSaturation(vec3 col, float sat) {
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  return mix(vec3(lum), col, sat);
+}
+
 void main() {
   float obstacle = texture(uObstacles, vUv).r;
-  
+  vec3 bg = vec3(0.015, 0.016, 0.038);
+
   if (uRenderMode == 0) {
-    vec3 color = max(texture(uDye, vUv).rgb * 1.15, vec3(0.0));
+    vec2 ts = vec2(1.0) / vec2(textureSize(uDye, 0));
+    vec3 cC = max(texture(uDye, vUv).rgb, vec3(0.0));
+    vec3 cL = max(texture(uDye, vUv - vec2(ts.x * 2.0, 0.0)).rgb, vec3(0.0));
+    vec3 cR = max(texture(uDye, vUv + vec2(ts.x * 2.0, 0.0)).rgb, vec3(0.0));
+    vec3 cB = max(texture(uDye, vUv - vec2(0.0, ts.y * 2.0)).rgb, vec3(0.0));
+    vec3 cT = max(texture(uDye, vUv + vec2(0.0, ts.y * 2.0)).rgb, vec3(0.0));
+
+    // Wide soft bloom halo around luminous dye cores
+    vec3 b1 = max(texture(uDye, vUv + vec2(ts.x * 7.0, ts.y * 5.0)).rgb, vec3(0.0));
+    vec3 b2 = max(texture(uDye, vUv - vec2(ts.x * 7.0, ts.y * 5.0)).rgb, vec3(0.0));
+    vec3 b3 = max(texture(uDye, vUv + vec2(-ts.x * 5.0, ts.y * 7.0)).rgb, vec3(0.0));
+    vec3 b4 = max(texture(uDye, vUv + vec2(ts.x * 5.0, -ts.y * 7.0)).rgb, vec3(0.0));
+    vec3 bloom = (cL + cR + cB + cT + b1 + b2 + b3 + b4) * 0.125;
+
+    // Liquid surface normal from dye luminance gradient
+    vec3 lumaW = vec3(0.299, 0.587, 0.114);
+    float hL = dot(cL, lumaW);
+    float hR = dot(cR, lumaW);
+    float hB = dot(cB, lumaW);
+    float hT = dot(cT, lumaW);
+    vec3 normal = normalize(vec3((hL - hR) * 5.5, (hB - hT) * 5.5, 1.0));
+    vec3 lightDir = normalize(vec3(-0.35, 0.65, 0.85));
+    vec3 viewDir = vec3(0.0, 0.0, 1.0);
+    vec3 halfDir = normalize(lightDir + viewDir);
+
+    float spec = pow(max(dot(normal, halfDir), 0.0), 42.0);
+    float diffuse = 0.85 + 0.35 * max(dot(normal, lightDir), 0.0);
+    float energy = clamp(dot(cC, lumaW) * 2.5, 0.0, 1.0);
+
+    // Rich vibrant color with subtle specular sheen and bloom
+    vec3 color = (cC * diffuse * 1.45) + (bloom * 0.55) + vec3(0.85, 0.94, 1.0) * spec * energy * 0.65;
+    color = boostSaturation(color, 1.38);
     color = acesToneMap(color);
-    // Blend fluid dye under obstacles for real frosted-glass backdrops
+    color = mix(bg, color, smoothstep(0.0, 0.08, length(color)));
+
+    // Subtle frosted glass blend under obstacle cards
     if (obstacle > 0.1) {
-      fragColor = vec4(color * 0.7 + vec3(0.06, 0.04, 0.1) * 0.3, 1.0);
+      fragColor = vec4(mix(bg, color * 0.55, 0.65), 1.0);
     } else {
       fragColor = vec4(color, 1.0);
     }
@@ -270,12 +309,11 @@ void main() {
     vec2 vel = texture(uVelocity, vUv).xy;
     vec3 color = vec3(abs(vel.x) * 2.0, abs(vel.y) * 2.0, max(abs(vel.x), abs(vel.y)));
     if (obstacle > 0.1) {
-      fragColor = vec4(0.1, 0.1, 0.1, 1.0);
+      fragColor = vec4(0.08, 0.08, 0.12, 1.0);
     } else {
-      fragColor = vec4(color, 1.0);
+      fragColor = vec4(acesToneMap(color * 1.4), 1.0);
     }
   } else {
-    // Render obstacles map directly
     fragColor = vec4(vec3(obstacle), 1.0);
   }
 }

@@ -107,9 +107,18 @@ export function splatEmitter(
     const normY = 1.0 - (sPos.y / cssH);
 
     solver.splat(solver.velocity, normX, normY, [vx, vy, 0], rad, aspect);
-    const col: RGBColor = node.color || [1, 0, 1];
+    const baseCol: RGBColor = node.color || [1, 0, 1];
+    // Smooth chromatic ribbon drift when emitterDensity is default
+    const useShift = (node as EmitterNode & { chromatic?: boolean }).chromatic === true;
+    const col: RGBColor = useShift
+      ? [
+          0.5 + 0.5 * Math.sin(nowSec * 1.1 + baseCol[0] * 4.0),
+          0.4 + 0.45 * Math.sin(nowSec * 1.3 + baseCol[1] * 4.0 + 2.094),
+          0.6 + 0.4 * Math.sin(nowSec * 0.9 + baseCol[2] * 4.0 + 4.188),
+        ]
+      : baseCol;
     const density = node.emitterDensity !== undefined ? node.emitterDensity : 1.0;
-    const scaledCol = col.map((c: number) => c * 0.055 * multiplier * density);
+    const scaledCol = col.map((c: number) => c * 0.068 * multiplier * density);
     solver.splat(solver.dye, normX, normY, scaledCol, rad, aspect);
   }
 }
