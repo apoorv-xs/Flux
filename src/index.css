@@ -816,3 +816,197 @@ input[type="range"].premium::-webkit-slider-thumb:hover {
 .control-row-inline > input[type="range"] {
   flex: 1;
 }
+
+/* ============================================
+   RESPONSIVE SHELL LAYOUT (DESKTOP + MOBILE)
+   ============================================ */
+.flux-header {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  height: 54px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  z-index: 20;
+  border: 1px solid rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.2);
+  pointer-events: auto;
+  gap: 12px;
+}
+
+.flux-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.flux-brand-title {
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.flux-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.flux-header-divider {
+  height: 16px;
+  width: 1px;
+  background: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.15);
+}
+
+.flux-toolbar {
+  position: absolute;
+  top: 94px;
+  left: 20px;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  z-index: 15;
+  pointer-events: auto;
+}
+
+.flux-inspector {
+  position: absolute;
+  top: 94px;
+  right: 20px;
+  width: 320px;
+  z-index: 18;
+  pointer-events: auto;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.flux-inspector.open {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.flux-inspector.closed {
+  transform: translateX(360px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flux-compiler {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  height: 280px;
+  z-index: 25;
+  pointer-events: auto;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), right 0.3s ease;
+}
+
+.flux-compiler.with-inspector {
+  right: 360px;
+}
+
+.flux-compiler.open {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.flux-compiler.closed {
+  transform: translateY(320px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flux-zoombar {
+  position: absolute;
+  left: 20px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  z-index: 15;
+  pointer-events: auto;
+  transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-width: 767px) {
+  .flux-header {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 48px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .flux-brand-sub,
+  .flux-btn-label,
+  .flux-header-divider {
+    display: none;
+  }
+
+  .flux-brand-title {
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+  }
+
+  .flux-header-actions {
+    gap: 6px;
+  }
+
+  .flux-header-actions .btn-neon {
+    padding: 7px 9px !important;
+    min-width: 34px;
+    justify-content: center;
+  }
+
+  .flux-toolbar {
+    top: 72px;
+    left: 12px;
+    width: 46px;
+    gap: 6px;
+    padding: 8px 0;
+  }
+
+  .flux-inspector {
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    bottom: 66px !important;
+    width: auto;
+    z-index: 30;
+  }
+
+  .flux-inspector.closed {
+    transform: translateY(16px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .flux-compiler,
+  .flux-compiler.with-inspector {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: 260px;
+    z-index: 35;
+  }
+
+  .flux-zoombar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px !important;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 10px;
+  }
+}

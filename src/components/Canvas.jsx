@@ -115,10 +115,29 @@ export default function Canvas({
       obstacleCanvas.height = Math.floor(512 * (h / w));
     };
 
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+      solverRef.current = null;
+    };
+
+    const handleContextRestored = () => {
+      const restoredGl = glCanvas.getContext('webgl2', { alpha: false, antialias: true, depth: false });
+      if (restoredGl) {
+        solverRef.current = new FluidSolver(restoredGl, 256, 256);
+      }
+    };
+
+    glCanvas.addEventListener('webglcontextlost', handleContextLost);
+    glCanvas.addEventListener('webglcontextrestored', handleContextRestored);
     window.addEventListener('resize', handleResize);
     handleResize();
 
     return () => {
+      glCanvas.removeEventListener('webglcontextlost', handleContextLost);
+      glCanvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('flux-clear-dye', handleClearDye);
       if (solverRef.current) {
@@ -480,11 +499,14 @@ export default function Canvas({
         outline: 'none',
         cursor: activeTool === 'pan'
           ? (isPanning ? 'grabbing' : 'grab')
-          : (activeTool === 'select' ? 'default' : 'crosshair')
+          : (activeTool === 'select' ? 'default' : 'crosshair'),
+        touchAction: 'none'
       }}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
+      onPointerDown={handleMouseDown}
+      onPointerMove={handleMouseMove}
+      onPointerUp={handleMouseUp}
+      onPointerCancel={handleMouseUp}
+      onPointerLeave={handleMouseUp}
       className="blueprint-grid"
     >
       {/* WebGL Canvas */}

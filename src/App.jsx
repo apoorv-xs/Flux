@@ -20,17 +20,29 @@ import {
 } from 'lucide-react';
 
 export default function App() {
+  const isMobileInit = typeof window !== 'undefined' && window.innerWidth < 768;
+
   // Pre-seed some objects on load to showcase immediate fluid dynamics beauty
   const [nodes, setNodes] = useState([
     {
       id: 'emitter-1',
       type: 'emitter',
-      x: 100,
-      y: 300,
-      angle: 0,
-      speed: 70,
-      radius: 0.018,
+      x: 110,
+      y: 250,
+      angle: 0.12,
+      speed: 75,
+      radius: 0.012,
       color: [0.61, 0.3, 1.0] // Neon ultraviolet
+    },
+    {
+      id: 'emitter-2',
+      type: 'emitter',
+      x: 110,
+      y: 410,
+      angle: -0.12,
+      speed: 70,
+      radius: 0.011,
+      color: [0.0, 0.85, 0.95] // Electric cyan
     },
     {
       id: 'obstacle-1',
@@ -68,7 +80,7 @@ export default function App() {
       cardShadowY: 10,
       cardShadowBlur: 25,
       cardShadowSpread: 0,
-      collider: false,
+      collider: true,
       burner: false,
       dissolver: false,
       dissolveLevel: 0
@@ -87,13 +99,13 @@ export default function App() {
   const [smokeColor, setSmokeColor] = useState([0.0, 0.94, 1.0]); // Cyan cursor paint
 
   // Interactive UI layout states
-  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(!isMobileInit);
   const [isCompilerOpen, setIsCompilerOpen] = useState(false);
   const [activeTool, setActiveTool] = useState('select'); // select, pan, add-*
 
   // Canvas coordinates offsets (initially centered)
-  const [zoom, setZoom] = useState(0.85);
-  const [panOffset, setPanOffset] = useState({ x: 50, y: 50 });
+  const [zoom, setZoom] = useState(isMobileInit ? 0.34 : 0.85);
+  const [panOffset, setPanOffset] = useState(isMobileInit ? { x: 26, y: 310 } : { x: 50, y: 50 });
 
   // Key hooks (Delete or Backspace to remove nodes, V/H for tool switching)
   useEffect(() => {
@@ -182,89 +194,66 @@ export default function App() {
       />
 
       {/* 2. Floating Top Header */}
-      <header
-        className="glass-panel"
-        style={{
-          position: 'absolute',
-          top: '20px',
-          left: '20px',
-          right: '20px',
-          height: '54px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '0 20px',
-          zIndex: 10,
-          border: '1px solid var(--panel-border)',
-          pointerEvents: 'auto'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Waves size={18} style={{ color: 'var(--accent-violet)' }} />
-          <span style={{ fontWeight: 800, fontSize: '0.85rem', letterSpacing: '2px', color: '#fff' }}>
-            FLUX <span style={{ color: 'var(--text-secondary)' }}>// SPATIAL FLUID DYNAMICS STUDIO</span>
+      <header className="glass-panel flux-header">
+        <div className="flux-brand">
+          <Waves size={18} style={{ color: 'var(--accent-violet)', flexShrink: 0 }} />
+          <span className="flux-brand-title">
+            FLUX <span className="flux-brand-sub" style={{ color: 'var(--text-secondary)' }}>// SPATIAL FLUID DYNAMICS STUDIO</span>
           </span>
         </div>
 
         {/* System Operations toggles */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="flux-header-actions">
           <button
             className={`btn-neon ${isPlayMode ? '' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
             onClick={() => setIsPlayMode(!isPlayMode)}
+            title={isPlayMode ? 'Pause Physics' : 'Resume Physics'}
+            aria-label={isPlayMode ? 'Pause Physics' : 'Resume Physics'}
           >
-            {isPlayMode ? <Pause size={10} /> : <Play size={10} />}
-            {isPlayMode ? 'Pause Physics' : 'Resume Physics'}
+            {isPlayMode ? <Pause size={11} /> : <Play size={11} />}
+            <span className="flux-btn-label">{isPlayMode ? 'Pause Physics' : 'Resume Physics'}</span>
           </button>
 
           <button
             className="btn-neon secondary"
             style={{ padding: '6px 12px', fontSize: '11px' }}
             onClick={handleResetSimulation}
+            title="Reset Fluid"
+            aria-label="Reset Fluid"
           >
-            <RotateCcw size={10} />
-            Reset Fluid
+            <RotateCcw size={11} />
+            <span className="flux-btn-label">Reset Fluid</span>
           </button>
 
-          <div style={{ height: '16px', width: '1px', background: 'rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.15)' }} />
+          <div className="flux-header-divider" />
 
           <button
             className={`btn-neon ${isCompilerOpen ? '' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
             onClick={() => setIsCompilerOpen(!isCompilerOpen)}
+            title="Export Code"
+            aria-label="Export Code"
           >
-            <Code size={11} />
-            Export Code
+            <Code size={12} />
+            <span className="flux-btn-label">Export Code</span>
           </button>
 
           <button
             className={`btn-neon ${isInspectorOpen ? '' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
             onClick={() => setIsInspectorOpen(!isInspectorOpen)}
+            title="Inspector"
+            aria-label="Inspector"
           >
-            <Settings size={11} />
-            Inspector
+            <Settings size={12} />
+            <span className="flux-btn-label">Inspector</span>
           </button>
         </div>
       </header>
 
       {/* 3. Floating Left Toolbar */}
-      <div
-        className="glass-panel"
-        style={{
-          position: 'absolute',
-          top: '94px',
-          left: '20px',
-          width: '54px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '12px 0',
-          zIndex: 10,
-          pointerEvents: 'auto'
-        }}
-      >
+      <div className="glass-panel flux-toolbar">
         <button
           className={`btn-neon secondary ${activeTool === 'select' ? 'active' : ''}`}
           style={{ width: '38px', height: '38px', borderRadius: '8px', padding: 0, justifyContent: 'center' }}
@@ -324,18 +313,9 @@ export default function App() {
 
       {/* 4. Collapsible Right Inspector Sidebar */}
       <div
-        className="glass-panel"
+        className={`glass-panel flux-inspector ${isInspectorOpen ? 'open' : 'closed'}`}
         style={{
-          position: 'absolute',
-          top: '94px',
-          right: '20px',
-          bottom: isCompilerOpen ? '320px' : '20px',
-          width: '320px',
-          zIndex: 10,
-          pointerEvents: 'auto',
-          transform: isInspectorOpen ? 'translateX(0)' : 'translateX(360px)',
-          opacity: isInspectorOpen ? 1 : 0,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+          bottom: isCompilerOpen ? '320px' : '20px'
         }}
       >
         <Inspector
@@ -361,19 +341,7 @@ export default function App() {
 
       {/* 5. Collapsible Bottom Compiler Drawer */}
       <div
-        className="glass-panel"
-        style={{
-          position: 'absolute',
-          left: '20px',
-          right: isInspectorOpen ? '360px' : '20px',
-          bottom: '20px',
-          height: '280px',
-          zIndex: 10,
-          pointerEvents: 'auto',
-          transform: isCompilerOpen ? 'translateY(0)' : 'translateY(320px)',
-          opacity: isCompilerOpen ? 1 : 0,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-        }}
+        className={`glass-panel flux-compiler ${isCompilerOpen ? 'open' : 'closed'} ${isInspectorOpen ? 'with-inspector' : ''}`}
       >
         <Compiler
           nodes={nodes}
@@ -385,19 +353,9 @@ export default function App() {
       </div>
       {/* 6. Floating Zoom Bar in the Bottom Left */}
       <div
-        className="glass-panel"
+        className="glass-panel flux-zoombar"
         style={{
-          position: 'absolute',
-          bottom: isCompilerOpen ? '310px' : '20px',
-          left: '20px',
-          height: '38px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          padding: '0 12px',
-          zIndex: 15,
-          pointerEvents: 'auto',
-          transition: 'bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+          bottom: isCompilerOpen ? '310px' : '20px'
         }}
       >
         <button
@@ -437,7 +395,11 @@ export default function App() {
         <button
           className="btn-neon secondary"
           style={{ padding: '2px 8px', fontSize: '9px', borderRadius: '6px', height: '22px' }}
-          onClick={() => { setZoom(0.85); setPanOffset({ x: 50, y: 50 }); }}
+          onClick={() => {
+            const mobile = window.innerWidth < 768;
+            setZoom(mobile ? 0.34 : 0.85);
+            setPanOffset(mobile ? { x: 26, y: 310 } : { x: 50, y: 50 });
+          }}
           title="Reset View"
         >
           Reset
