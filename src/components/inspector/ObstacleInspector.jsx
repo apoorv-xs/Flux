@@ -330,24 +330,14 @@ export default function ObstacleInspector({ node, updateNodeProp, handleDeleteNo
       {openSections.typography && (
         <div className="section-content">
           {/* Show Text Toggle */}
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', paddingBottom: '8px', borderBottom: '1px solid rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.08)' }}>
-            <div style={{
-              width: '36px', height: '20px', borderRadius: '10px', cursor: 'pointer',
-              background: node.cardHideText !== true ? 'rgba(0, 229, 255, 0.3)' : 'rgba(100, 100, 100, 0.2)',
-              border: `1px solid ${node.cardHideText !== true ? 'var(--accent-cyan)' : 'rgba(100, 100, 100, 0.3)'}`,
-              position: 'relative', transition: 'all 0.2s ease'
-            }}
-              onClick={() => updateNodeProp('cardHideText', node.cardHideText === true ? false : true)}
-            >
-              <div style={{
-                width: '16px', height: '16px', borderRadius: '50%', background: '#fff',
-                position: 'absolute', top: '1px',
-                left: node.cardHideText !== true ? '17px' : '1px',
-                transition: 'left 0.2s ease',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.3)'
-              }} />
-            </div>
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', cursor: 'pointer', paddingBottom: '8px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
             <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Show Text Content</span>
+            <input
+              type="checkbox"
+              className="flux-toggle"
+              checked={node.cardHideText !== true}
+              onChange={() => updateNodeProp('cardHideText', node.cardHideText !== true)}
+            />
           </label>
 
           {node.cardHideText !== true && (
@@ -652,27 +642,17 @@ export default function ObstacleInspector({ node, updateNodeProp, handleDeleteNo
             { key: 'dissolver', label: 'Liquid Dissolver', desc: 'Hover to melt', default: false },
             { key: 'cardEmitter', label: 'Card Emitter', desc: 'Spray fluid from card', default: false },
           ].map(({ key, label, desc }) => (
-            <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', padding: '8px 0' }}>
-              <div style={{
-                width: '36px', height: '20px', borderRadius: '10px', cursor: 'pointer',
-                background: (node[key] || false) ? 'rgba(0, 229, 255, 0.3)' : 'rgba(100, 100, 100, 0.2)',
-                border: `1px solid ${(node[key] || false) ? 'var(--accent-cyan)' : 'rgba(100, 100, 100, 0.3)'}`,
-                position: 'relative', transition: 'all 0.2s ease', flexShrink: 0
-              }}
-                onClick={() => updateNodeProp(key, !node[key])}
-              >
-                <div style={{
-                  width: '16px', height: '16px', borderRadius: '50%', background: '#fff',
-                  position: 'absolute', top: '1px',
-                  left: (node[key] || false) ? '17px' : '1px',
-                  transition: 'left 0.2s ease',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.3)'
-                }} />
-              </div>
+            <label key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', cursor: 'pointer', padding: '5px 0' }}>
               <div>
                 <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)' }}>{label}</div>
                 <div style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '1px' }}>{desc}</div>
               </div>
+              <input
+                type="checkbox"
+                className="flux-toggle"
+                checked={Boolean(node[key])}
+                onChange={() => updateNodeProp(key, !node[key])}
+              />
             </label>
           ))}
 

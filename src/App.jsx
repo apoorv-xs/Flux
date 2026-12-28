@@ -257,7 +257,29 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedNodeId, applyPreset]);
 
+  const toggleCompiler = useCallback(() => {
+    setIsCompilerOpen(prev => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && (window.innerHeight < 780 || window.innerWidth < 1024)) {
+        setIsInspectorOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleInspector = useCallback(() => {
+    setIsInspectorOpen(prev => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && (window.innerHeight < 780 || window.innerWidth < 1024)) {
+        setIsCompilerOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
   const zenClass = isCleanMode ? 'flux-zen-hidden' : 'flux-zen-visible';
+  const compilerHiddenClass = isCompilerOpen ? 'flux-compiler-hidden' : '';
+  const mobileInspHiddenClass = isInspectorOpen ? 'flux-mobile-insp-hidden' : '';
 
   return (
     <div
@@ -327,9 +349,9 @@ export default function App() {
           <div className="flux-header-divider" />
 
           <button
-            className={`btn-neon ${isCompilerOpen ? '' : 'secondary'}`}
+            className={`btn-neon ${isCompilerOpen ? 'active' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
-            onClick={() => setIsCompilerOpen(!isCompilerOpen)}
+            onClick={toggleCompiler}
             title="Export Code"
             aria-label="Export Code"
           >
@@ -338,9 +360,9 @@ export default function App() {
           </button>
 
           <button
-            className={`btn-neon ${isInspectorOpen ? '' : 'secondary'}`}
+            className={`btn-neon ${isInspectorOpen ? 'active' : 'secondary'}`}
             style={{ padding: '6px 12px', fontSize: '11px' }}
-            onClick={() => setIsInspectorOpen(!isInspectorOpen)}
+            onClick={toggleInspector}
             title="Inspector"
             aria-label="Inspector"
           >
@@ -372,14 +394,14 @@ export default function App() {
         </button>
       )}
 
-      {/* Floating Hero Scrim Headline (auto-fades on first canvas drag) */}
-      <div className={`flux-hero-scrim ${hasInteracted || isCleanMode ? 'faded' : ''}`}>
+      {/* Floating Hero Scrim Headline (auto-fades on first canvas drag or when compiler open) */}
+      <div className={`flux-hero-scrim ${hasInteracted || isCleanMode ? 'faded' : ''} ${compilerHiddenClass} ${mobileInspHiddenClass}`}>
         <div className="flux-hero-title">Real-time WebGL2 fluid.</div>
         <div className="flux-hero-sub">Drag anywhere, press Space for burst, H for clean view.</div>
       </div>
 
       {/* 3. Floating Left Toolbar */}
-      <div className={`glass-panel flux-toolbar flux-zen-fade ${zenClass}`}>
+      <div className={`glass-panel flux-toolbar flux-zen-fade ${zenClass} ${mobileInspHiddenClass}`}>
         <button
           className={`btn-neon secondary ${activeTool === 'select' ? 'active' : ''}`}
           style={{ width: '38px', height: '38px', borderRadius: '8px', padding: 0, justifyContent: 'center' }}
@@ -437,9 +459,9 @@ export default function App() {
         </button>
       </div>
 
-      {/* 4. Collapsible Right Inspector Sidebar (270px, fit-content) */}
+      {/* 4. Collapsible Right Inspector Sidebar (270px, flex-column scroll) */}
       <div
-        className={`glass-panel flux-inspector flux-zen-fade ${zenClass} ${isInspectorOpen ? 'open' : 'closed'}`}
+        className={`glass-panel flux-inspector flux-zen-fade ${zenClass} ${isInspectorOpen ? 'open' : 'closed'} ${isCompilerOpen ? 'with-compiler' : ''}`}
       >
         <Inspector
           nodes={nodes}
@@ -476,7 +498,7 @@ export default function App() {
       </div>
 
       {/* 6. Bottom-Center Smoked-Glass Preset Pill Dock */}
-      <nav className={`flux-preset-dock flux-zen-fade ${zenClass}`} aria-label="Fluid Presets">
+      <nav className={`flux-preset-dock flux-zen-fade ${zenClass} ${compilerHiddenClass} ${mobileInspHiddenClass}`} aria-label="Fluid Presets">
         {PRESETS.map((preset, idx) => (
           <button
             key={preset.id}
@@ -491,7 +513,7 @@ export default function App() {
 
       {/* 7. Floating Zoom Bar in the Bottom Left */}
       <div
-        className={`glass-panel flux-zoombar flux-zen-fade ${zenClass}`}
+        className={`glass-panel flux-zoombar flux-zen-fade ${zenClass} ${compilerHiddenClass}`}
         style={{ bottom: isCompilerOpen ? '310px' : '20px' }}
       >
         <button
@@ -547,7 +569,7 @@ export default function App() {
         href="https://apoorv-xs.vercel.app/sprint"
         target="_blank"
         rel="noopener noreferrer"
-        className={`glass-panel flux-attribution flux-zen-fade ${zenClass}`}
+        className={`glass-panel flux-attribution flux-zen-fade ${zenClass} ${compilerHiddenClass} ${mobileInspHiddenClass}`}
       >
         Built by Apoorv
       </a>

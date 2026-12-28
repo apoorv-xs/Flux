@@ -6,12 +6,14 @@ import { resolveCardStyles } from '../utils/cardStyles';
 export default function Compiler({ nodes, viscosity, dissipation, timeStep, smokeColor }) {
   const [activeTab, setActiveTab] = useState('html');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const obstacles = nodes.filter(n => n.type === 'obstacle');
 
 
   // Copy code utility with fallback
   const handleCopy = async (codeText) => {
+    setCopyError(false);
     try {
       await navigator.clipboard.writeText(codeText);
       setCopied(true);
@@ -29,7 +31,8 @@ export default function Compiler({ nodes, viscosity, dissipation, timeStep, smok
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       } catch {
-        alert('Failed to copy to clipboard. Please copy manually.');
+        setCopyError(true);
+        setTimeout(() => setCopyError(false), 2500);
       }
       document.body.removeChild(textarea);
     }
@@ -727,8 +730,8 @@ export default function FluidUIBackdrop() {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className="code-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <FileCode size={16} style={{ color: 'var(--accent-cyan)' }} />
-          <span style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '1px' }}>FLUX // CODE COMPILER</span>
+          <FileCode size={15} style={{ color: '#e4e4e7' }} />
+          <span style={{ fontWeight: 600, fontSize: '11px', letterSpacing: '0.8px', color: '#f4f4f5' }}>CODE COMPILER</span>
         </div>
 
         <div className="code-tabs">
@@ -757,13 +760,15 @@ export default function FluidUIBackdrop() {
 
         <button
           className="btn-neon"
-          style={{ padding: '4px 12px', fontSize: '10px', minWidth: '80px', justifyContent: 'center' }}
+          style={{ padding: '4px 12px', fontSize: '10px', minWidth: '88px', justifyContent: 'center' }}
           onClick={() => handleCopy(getActiveCode())}
         >
           {copied ? (
             <>
-              <Check size={10} style={{ color: 'var(--accent-green)' }} /> Copied!
+              <Check size={10} style={{ color: '#f4f4f5' }} /> Copied
             </>
+          ) : copyError ? (
+            <>Copy failed</>
           ) : (
             <>
               <Copy size={10} /> Copy Code
@@ -772,7 +777,7 @@ export default function FluidUIBackdrop() {
         </button>
       </div>
 
-      <div style={{ flex: 1, padding: '16px', overflow: 'hidden', display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, padding: '12px', overflow: 'hidden', display: 'flex' }}>
         <div className="code-container custom-scrollbar">
           {getActiveCode()}
         </div>

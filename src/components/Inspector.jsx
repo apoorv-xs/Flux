@@ -108,16 +108,15 @@ export default function Inspector({
 
         <div className="control-group">
           <label style={labelStyle}>Brush Ink Color (Cursor paint)</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-            <input
-              type="color"
-              value={brushCol}
-              onChange={(e) => setSmokeColor(hexToRgb(e.target.value))}
-              style={{ border: 'none', background: 'none', cursor: 'pointer', width: '32px', height: '32px' }}
-            />
-            <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-              {brushCol.toUpperCase()}
-            </span>
+          <div className="color-picker-container" style={{ marginTop: '4px' }}>
+            <div className="color-swatch">
+              <input
+                type="color"
+                value={brushCol}
+                onChange={(e) => setSmokeColor(hexToRgb(e.target.value))}
+              />
+            </div>
+            <span className="color-hex">{brushCol.toUpperCase()}</span>
           </div>
           <p style={{ fontSize: '10px', color: 'var(--text-muted)', lineHeight: 1.4, marginTop: '4px' }}>
             Applies to cursor drag only. Click an emitter node to recolor streams.
@@ -138,15 +137,7 @@ export default function Inspector({
   };
 
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        padding: '20px',
-        overflowY: 'auto'
-      }}
-      className="custom-scrollbar"
-    >
+    <div className="flux-inspector-scroll custom-scrollbar">
       {selectedNode
         ? selectedNode.type === 'emitter'
           ? <EmitterInspector node={selectedNode} updateNodeProp={updateNodeProp} handleDeleteNode={handleDeleteNode} />

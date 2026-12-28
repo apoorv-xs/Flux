@@ -41,6 +41,7 @@ export default function Canvas({
   const [isResizingNode, setIsResizingNode] = useState(false);
   const [isRotatingNode, setIsRotatingNode] = useState(false);
   const [draggedNodeId, setDraggedNodeId] = useState(null);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const dragStartRef = useRef({ x: 0, y: 0, nodeX: 0, nodeY: 0, nodeW: 0, nodeH: 0 });
   const panStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
@@ -95,7 +96,7 @@ export default function Canvas({
     const glCanvas = webglCanvasRef.current;
     const gl = glCanvas.getContext('webgl2', { alpha: false, antialias: true, depth: false });
     if (!gl) {
-      alert("WebGL2 is not supported by your browser. FLUX requires WebGL2.");
+      setWebglUnavailable(true);
       return;
     }
 
@@ -624,6 +625,18 @@ export default function Canvas({
         startResizeNode={startResizeNode}
         isCleanMode={isCleanMode}
       />
+
+      {/* Non-blocking WebGL2 Fallback Banner */}
+      {webglUnavailable && (
+        <div className="flux-webgl-banner" role="alert">
+          <div className="flux-webgl-banner-card">
+            <div className="flux-webgl-banner-title">WebGL2 Unavailable</div>
+            <div className="flux-webgl-banner-desc">
+              Your browser or GPU context does not support WebGL2. Enable hardware acceleration or try a modern Chromium, Firefox, or Safari browser to run the live fluid simulation.
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
