@@ -61,7 +61,7 @@ export function drawObstacleMask(
       const oy = screenPos.y * scaleY;
       const ow = screenW * scaleX;
       const oh = screenH * scaleY;
-      const r = (obstacleNode.borderRadius || 12) * zoom * scaleX * (1 - erode);
+      const r = ((obstacleNode as ObstacleNode & { cardBorderRadius?: number }).cardBorderRadius ?? obstacleNode.borderRadius ?? 12) * zoom * scaleX * (1 - erode);
 
       if (ow > 0 && oh > 0) {
         ctx.beginPath();
@@ -170,7 +170,7 @@ export function splatVortex(
   aspect: number
 ): void {
   const numPoints = 6;
-  const str = (node.strength || 30) * 0.002;
+  const str = (node.strength ?? 30) * 0.002;
   const r = node.radius || 80;
 
   for (let i = 0; i < numPoints; i++) {

@@ -106,7 +106,7 @@ export default function CanvasOverlay({
                 stroke="#09090b"
                 strokeWidth={1.25}
                 style={{ cursor: 'alias', pointerEvents: 'auto' }}
-                onMouseDown={(e) => startRotateNode(e, node)}
+                onPointerDown={(e) => startRotateNode(e, node)}
               />
             </g>
           );
@@ -143,7 +143,7 @@ export default function CanvasOverlay({
                 stroke="#09090b"
                 strokeWidth={1.25}
                 style={{ cursor: 'alias', pointerEvents: 'auto' }}
-                onMouseDown={(e) => startRotateNode(e, node)}
+                onPointerDown={(e) => startRotateNode(e, node)}
               />
             </g>
           );
@@ -228,7 +228,7 @@ export default function CanvasOverlay({
                   stroke="#ffffff"
                   strokeWidth={1.5}
                   style={{ cursor: 'alias', pointerEvents: 'auto', filter: `drop-shadow(0 0 4px ${glow})` }}
-                  onMouseDown={(e) => startRotateNode(e, node)}
+                  onPointerDown={(e) => startRotateNode(e, node)}
                 />
               </g>
             );

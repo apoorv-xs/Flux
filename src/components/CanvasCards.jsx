@@ -68,7 +68,7 @@ export default function CanvasCards({
                 boxShadow: s.shadow,
                 cursor: activeTool === 'select' ? 'default' : 'crosshair'
               }}
-              onMouseDown={(e) => startDragNode(e, node)}
+              onPointerDown={(e) => startDragNode(e, node)}
               onDoubleClick={(e) => e.stopPropagation()}
             >
               {node.elementClass === 'button' && (
@@ -136,7 +136,7 @@ export default function CanvasCards({
                   <div className="selection-grip bl" onDoubleClick={(e) => e.stopPropagation()} />
                   <div
                     className="selection-grip br"
-                    onMouseDown={(e) => startResizeNode(e, node)}
+                    onPointerDown={(e) => startResizeNode(e, node)}
                     onDoubleClick={(e) => e.stopPropagation()}
                   />
                 </>
@@ -182,7 +182,7 @@ export default function CanvasCards({
                 pointerEvents: 'auto',
                 transition: 'border-color 0.15s, background 0.15s'
               }}
-              onMouseDown={(e) => startDragNode(e, node)}
+              onPointerDown={(e) => startDragNode(e, node)}
               onDoubleClick={(e) => e.stopPropagation()}
             >
               <IconComponent size={13} style={{ color: iconCol }} />

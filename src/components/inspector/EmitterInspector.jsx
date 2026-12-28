@@ -3,7 +3,7 @@ import { Trash2, Radio } from 'lucide-react';
 import { rgbToHex, hexToRgb } from '../../utils/color';
 
 export default function EmitterInspector({ node, updateNodeProp, handleDeleteNode }) {
-  const colorHex = rgbToHex(node.color?.[0] || 1, node.color?.[1] || 0, node.color?.[2] || 1);
+  const colorHex = rgbToHex(node.color?.[0] ?? 1, node.color?.[1] ?? 0, node.color?.[2] ?? 1);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -165,6 +165,17 @@ export default function EmitterInspector({ node, updateNodeProp, handleDeleteNod
           </div>
           <span className="color-hex">{colorHex.toUpperCase()}</span>
         </div>
+      </div>
+
+      <div className="control-group">
+        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
+          <span>Chromatic Drift</span>
+          <input
+            type="checkbox"
+            checked={Boolean(node.chromatic)}
+            onChange={() => updateNodeProp('chromatic', !node.chromatic)}
+          />
+        </label>
       </div>
 
       <button className="btn-delete-premium" onClick={handleDeleteNode}>

@@ -29,7 +29,8 @@ export default function Canvas({
   setZoom,
   panOffset,
   setPanOffset,
-  isCleanMode = false
+  isCleanMode = false,
+  onFirstInteract
 }) {
   const containerRef = useRef(null);
   const webglCanvasRef = useRef(null);
@@ -46,6 +47,7 @@ export default function Canvas({
 
   const solverRef = useRef(null);
   const animationFrameIdRef = useRef(null);
+  const runLoopRef = useRef(null);
   const lastMaskSigRef = useRef('');
   const warmedUpRef = useRef(false);
 
@@ -105,7 +107,26 @@ export default function Canvas({
         solverRef.current.clear();
       }
     };
+    const handleBurst = () => {
+      const solver = solverRef.current;
+      const glCanvasLocal = webglCanvasRef.current;
+      if (!solver || !glCanvasLocal) return;
+      const cssW = glCanvasLocal.clientWidth || glCanvasLocal.width;
+      const cssH = glCanvasLocal.clientHeight || glCanvasLocal.height;
+      const aspect = cssW / Math.max(1, cssH);
+      const bx = (mouseRef.current.x > 0 ? mouseRef.current.x : cssW / 2) / Math.max(1, cssW);
+      const by = 1.0 - (mouseRef.current.y > 0 ? mouseRef.current.y : cssH / 2) / Math.max(1, cssH);
+      const burstCol = smokeColorRef.current || [0.02, 0.71, 0.83];
+      for (let i = 0; i < 6; i++) {
+        const theta = (i / 6) * Math.PI * 2;
+        const vx = Math.cos(theta) * 1.4;
+        const vy = Math.sin(theta) * 1.4;
+        solver.splat(solver.velocity, bx, by, [vx, vy, 0], 0.018, aspect);
+        solver.splat(solver.dye, bx, by, burstCol.map(c => c * 0.14), 0.022, aspect);
+      }
+    };
     window.addEventListener('flux-clear-dye', handleClearDye);
+    window.addEventListener('flux-burst', handleBurst);
 
     const handleResize = () => {
       const w = containerRef.current.clientWidth;
@@ -132,6 +153,11 @@ export default function Canvas({
       const restoredGl = glCanvas.getContext('webgl2', { alpha: false, antialias: true, depth: false });
       if (restoredGl) {
         solverRef.current = new FluidSolver(restoredGl, 256, 256);
+        lastMaskSigRef.current = '';
+        if (runLoopRef.current) {
+          cancelAnimationFrame(animationFrameIdRef.current);
+          animationFrameIdRef.current = requestAnimationFrame(runLoopRef.current);
+        }
       }
     };
 
@@ -145,6 +171,7 @@ export default function Canvas({
       glCanvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('flux-clear-dye', handleClearDye);
+      window.removeEventListener('flux-burst', handleBurst);
       if (solverRef.current) {
         solverRef.current.destroy();
       }
@@ -218,11 +245,10 @@ export default function Canvas({
         lastMaskSigRef.current = maskSig;
       }
 
-      // 1b. Pre-warm steps on mount so Frame 0 already shows rich plumes wrapping the FLUX card
+      // 1b. Pre-warm 15 ticks on mount so Frame 0 opens mid-swirl without stalling lower-end GPUs
       if (!warmedUpRef.current && cssW > 0 && cssH > 0) {
         warmedUpRef.current = true;
-        const warmupSteps = cssW < 768 ? 26 : 48;
-        for (let wStep = 0; wStep < warmupSteps; wStep++) {
+        for (let wStep = 0; wStep < 15; wStep++) {
           currentNodes.forEach(node => {
             if (node.type === 'emitter') {
               splatEmitter(solver, node, glCanvas, currentToScreen, aspect);
@@ -272,9 +298,11 @@ export default function Canvas({
       animationFrameIdRef.current = requestAnimationFrame(update);
     };
 
+    runLoopRef.current = update;
     update();
 
     return () => {
+      runLoopRef.current = null;
       cancelAnimationFrame(animationFrameIdRef.current);
     };
   }, []); // Never re-mount — reads from refs
@@ -282,6 +310,7 @@ export default function Canvas({
   // --- Mouse / Interaction Handlers ---
 
   const handleMouseDown = (e) => {
+    if (onFirstInteract) onFirstInteract();
     if (e.button === 1 || activeTool === 'pan') {
       setIsPanning(true);
       panStartRef.current = {
@@ -334,12 +363,26 @@ export default function Canvas({
         newNode = {
           ...newNode,
           type: 'obstacle',
-          width: 150,
-          height: 60,
-          borderRadius: 8,
-          label: 'Interactable Button',
-          elementClass: 'button',
-          collider: false,
+          width: 180,
+          height: 84,
+          cardBorderRadius: 16,
+          borderRadius: 16,
+          label: 'CARD',
+          cardTitleText: 'CARD',
+          cardSubtext: 'Collider',
+          elementClass: 'card',
+          cardBgType: 'solid',
+          cardBgColor1: '#0c0c0f',
+          cardBgOpacity: 0.56,
+          cardBlur: 16,
+          cardBorderWidth: 1,
+          cardBorderColor: '#FFFFFF',
+          cardBorderOpacity: 0.14,
+          cardTextColor: '#F4F4F5',
+          cardSubColor: '#A1A1AA',
+          cardShadowColor: '#000000',
+          cardShadowOpacity: 0.45,
+          collider: true,
           burner: false,
           dissolver: false,
           dissolveLevel: 0
@@ -356,6 +399,7 @@ export default function Canvas({
 
     const rect = containerRef.current.getBoundingClientRect();
     mouseRef.current.isDown = true;
+    mouseRef.current.isMoving = true;
     mouseRef.current.x = e.clientX - rect.left;
     mouseRef.current.y = e.clientY - rect.top;
     mouseRef.current.px = mouseRef.current.x;

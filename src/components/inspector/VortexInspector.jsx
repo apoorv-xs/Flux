@@ -19,10 +19,10 @@ export default function VortexInspector({ node, updateNodeProp, handleDeleteNode
             className="premium"
             min="-100"
             max="100"
-            value={node.strength || 40}
+            value={node.strength ?? 40}
             onChange={(e) => updateNodeProp('strength', parseFloat(e.target.value))}
           />
-          <span className="value-badge">{node.strength}</span>
+          <span className="value-badge">{node.strength ?? 40}</span>
         </div>
         <p style={{ fontSize: '9px', color: 'var(--text-muted)', marginTop: '2px' }}>
           Positive spins clockwise, negative spins counter-clockwise.

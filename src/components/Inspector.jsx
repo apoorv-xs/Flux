@@ -119,6 +119,9 @@ export default function Inspector({
               {brushCol.toUpperCase()}
             </span>
           </div>
+          <p style={{ fontSize: '10px', color: 'var(--text-muted)', lineHeight: 1.4, marginTop: '4px' }}>
+            Applies to cursor drag only. Click an emitter node to recolor streams.
+          </p>
         </div>
 
         <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>

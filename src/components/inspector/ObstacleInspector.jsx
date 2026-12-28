@@ -835,12 +835,12 @@ export default function ObstacleInspector({ node, updateNodeProp, handleDeleteNo
                   <div className="color-swatch">
                     <input
                       type="color"
-                      value={rgbToHex(node.emitterColor?.[0] || 0.0, node.emitterColor?.[1] || 0.94, node.emitterColor?.[2] || 1.0)}
+                      value={rgbToHex(node.emitterColor?.[0] ?? 0.0, node.emitterColor?.[1] ?? 0.94, node.emitterColor?.[2] ?? 1.0)}
                       onChange={(e) => updateNodeProp('emitterColor', hexToRgb(e.target.value))}
                     />
                   </div>
                   <span className="color-hex">
-                    {rgbToHex(node.emitterColor?.[0] || 0.0, node.emitterColor?.[1] || 0.94, node.emitterColor?.[2] || 1.0).toUpperCase()}
+                    {rgbToHex(node.emitterColor?.[0] ?? 0.0, node.emitterColor?.[1] ?? 0.94, node.emitterColor?.[2] ?? 1.0).toUpperCase()}
                   </span>
                 </div>
               </div>
