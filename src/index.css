@@ -1165,10 +1165,10 @@ input[type="range"].premium::-webkit-slider-thumb:hover {
 
 @media (max-width: 767px) {
   .flux-hero-scrim {
-    left: 12px;
+    left: 68px;
     top: 72px;
     bottom: auto;
-    padding: 8px 12px;
+    padding: 6px 10px;
   }
   .flux-hero-title {
     font-size: 0.9rem;
