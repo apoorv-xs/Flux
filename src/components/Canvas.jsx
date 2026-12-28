@@ -28,7 +28,8 @@ export default function Canvas({
   zoom,
   setZoom,
   panOffset,
-  setPanOffset
+  setPanOffset,
+  isCleanMode = false
 }) {
   const containerRef = useRef(null);
   const webglCanvasRef = useRef(null);
@@ -45,6 +46,8 @@ export default function Canvas({
 
   const solverRef = useRef(null);
   const animationFrameIdRef = useRef(null);
+  const lastMaskSigRef = useRef('');
+  const warmedUpRef = useRef(false);
 
   const mouseRef = useRef({ x: 0, y: 0, px: 0, py: 0, isDown: false, isMoving: false });
 
@@ -112,8 +115,9 @@ export default function Canvas({
       glCanvas.height = Math.round(h * dpr);
 
       const obstacleCanvas = obstacleCanvasRef.current;
-      obstacleCanvas.width = 512;
-      obstacleCanvas.height = Math.max(1, Math.floor(512 * (h / Math.max(1, w))));
+      obstacleCanvas.width = 1024;
+      obstacleCanvas.height = Math.max(1, Math.floor(1024 * (h / Math.max(1, w))));
+      lastMaskSigRef.current = '';
     };
 
     const handleContextLost = (e) => {
@@ -205,9 +209,32 @@ export default function Canvas({
         y: cy * currentZoom + currentPanOffset.y
       });
 
-      // 1. Draw obstacles to 2D offscreen canvas mask
-      drawObstacleMask(currentNodes, obstacleCanvas, glCanvas, currentToScreen, currentZoom);
-      solver.updateObstacles(obstacleCanvas);
+      // 1. Dirty-flagged obstacle mask upload (only when nodes, zoom, pan, or viewport change)
+      const maskSig = `${cssW}x${cssH}|${currentZoom.toFixed(4)}|${Math.round(currentPanOffset.x)},${Math.round(currentPanOffset.y)}|` +
+        currentNodes.map(n => n.type === 'obstacle' ? `${n.id}:${n.x},${n.y},${n.width},${n.height},${n.collider},${n.dissolveLevel || 0}` : '').join(';');
+      if (maskSig !== lastMaskSigRef.current) {
+        drawObstacleMask(currentNodes, obstacleCanvas, glCanvas, currentToScreen, currentZoom);
+        solver.updateObstacles(obstacleCanvas);
+        lastMaskSigRef.current = maskSig;
+      }
+
+      // 1b. Pre-warm steps on mount so Frame 0 already shows rich plumes wrapping the FLUX card
+      if (!warmedUpRef.current && cssW > 0 && cssH > 0) {
+        warmedUpRef.current = true;
+        const warmupSteps = cssW < 768 ? 26 : 48;
+        for (let wStep = 0; wStep < warmupSteps; wStep++) {
+          currentNodes.forEach(node => {
+            if (node.type === 'emitter') {
+              splatEmitter(solver, node, glCanvas, currentToScreen, aspect);
+            } else if (node.type === 'windTunnel') {
+              splatWindTunnel(solver, node, glCanvas, currentToScreen, aspect);
+            } else if (node.type === 'vortex') {
+              splatVortex(solver, node, glCanvas, currentToScreen, aspect);
+            }
+          });
+          solver.step(timeStepRef.current, viscosityRef.current, dissipationRef.current, 16);
+        }
+      }
 
       // 2. Continuous Splats (Emitters, Wind Tunnels, Vortexes, Hover Effects)
       if (isPlayModeRef.current) {
@@ -533,12 +560,14 @@ export default function Canvas({
       />
 
       {/* SVG Vector Overlay */}
-      <CanvasOverlay
-        nodes={nodes}
-        zoom={zoom}
-        toScreen={toScreen}
-        startRotateNode={startRotateNode}
-      />
+      {!isCleanMode && (
+        <CanvasOverlay
+          nodes={nodes}
+          zoom={zoom}
+          toScreen={toScreen}
+          startRotateNode={startRotateNode}
+        />
+      )}
 
       {/* DOM Cards & Gizmo Layer */}
       <CanvasCards
@@ -549,6 +578,7 @@ export default function Canvas({
         toScreen={toScreen}
         startDragNode={startDragNode}
         startResizeNode={startResizeNode}
+        isCleanMode={isCleanMode}
       />
     </div>
   );

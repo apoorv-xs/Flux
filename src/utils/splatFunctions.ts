@@ -97,7 +97,8 @@ export function splatEmitter(
     const angleRad = (activeAngle * Math.PI) / 180;
     const forceStrength = (node.speed || 50) * 0.014 * multiplier;
     const vx = Math.cos(angleRad) * forceStrength;
-    const vy = Math.sin(angleRad) * forceStrength;
+    // Negate vy so WebGL UV (+Y up) matches screen-space arrow gizmo (+Y down)
+    const vy = -Math.sin(angleRad) * forceStrength;
     const rad = node.radius || 0.015;
 
     const cssW = glCanvas.clientWidth || glCanvas.width;
@@ -118,7 +119,8 @@ export function splatEmitter(
         ]
       : baseCol;
     const density = node.emitterDensity !== undefined ? node.emitterDensity : 1.0;
-    const scaledCol = col.map((c: number) => c * 0.068 * multiplier * density);
+    const aspectDyeScale = aspect < 1 ? 0.52 : 1.0;
+    const scaledCol = col.map((c: number) => c * 0.068 * multiplier * density * aspectDyeScale);
     solver.splat(solver.dye, normX, normY, scaledCol, rad, aspect);
   }
 }
@@ -139,7 +141,7 @@ export function splatWindTunnel(
   const angleRad = (node.angle * Math.PI) / 180;
   const forceStrength = (node.speed || 50) * 0.0015;
   const vx = Math.cos(angleRad) * forceStrength;
-  const vy = Math.sin(angleRad) * forceStrength;
+  const vy = -Math.sin(angleRad) * forceStrength;
 
   const steps = 3;
   for (let i = 0; i < steps; i++) {
@@ -250,7 +252,7 @@ export function splatCardEmitter(
 
       const angleRad = (activeAngle * Math.PI) / 180;
       const vx = Math.cos(angleRad) * forceStrength;
-      const vy = Math.sin(angleRad) * forceStrength;
+      const vy = -Math.sin(angleRad) * forceStrength;
 
       solver.splat(solver.velocity, nX, nY, [vx, vy, 0], rad, aspect);
       solver.splat(solver.dye, nX, nY, scaledCol, rad, aspect);
@@ -334,17 +336,26 @@ export function splatMouseDrag(
 ): void {
   const cssW = glCanvas.clientWidth || glCanvas.width;
   const cssH = glCanvas.clientHeight || glCanvas.height;
-  const mx = mouse.x / cssW;
-  const my = 1.0 - (mouse.y / cssH);
+  const dx = mouse.x - mouse.px;
+  const dy = mouse.y - mouse.py;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.min(12, Math.ceil(dist / 8)));
+  const speedBoost = Math.min(1.8, 0.9 + dist / 48);
 
-  const forceX = (mouse.x - mouse.px) * 0.06;
-  const forceY = -(mouse.y - mouse.py) * 0.06;
+  const forceX = (dx * 0.06) / steps;
+  const forceY = (-dy * 0.06) / steps;
+  const scaledMouseCol = activeTool === 'select'
+    ? smokeColor.map((c: number) => c * 0.035 * speedBoost / Math.sqrt(steps))
+    : null;
 
-  solver.splat(solver.velocity, mx, my, [forceX, forceY, 0], 0.01, aspect);
-
-  if (activeTool === 'select') {
-    const scaledMouseCol = smokeColor.map((c: number) => c * 0.035);
-    solver.splat(solver.dye, mx, my, scaledMouseCol, 0.012, aspect);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const mx = (mouse.px + dx * t) / cssW;
+    const my = 1.0 - ((mouse.py + dy * t) / cssH);
+    solver.splat(solver.velocity, mx, my, [forceX, forceY, 0], 0.01, aspect);
+    if (scaledMouseCol) {
+      solver.splat(solver.dye, mx, my, scaledMouseCol, 0.012, aspect);
+    }
   }
 
   mouse.px = mouse.x;

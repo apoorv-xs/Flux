@@ -370,21 +370,17 @@ export class FluidSolver {
   curl: ReturnType<FluidSolver['createBufferObject']>;
   vao!: WebGLVertexArrayObject;
 
-  constructor(gl: WebGL2RenderingContext, simWidth = 256, simHeight = 256, dyeWidth = 512, dyeHeight = 512) {
+  constructor(gl: WebGL2RenderingContext, simWidth = 256, simHeight = 256, dyeWidth = 1024, dyeHeight = 1024) {
     this.gl = gl;
     this.simWidth = simWidth;
     this.simHeight = simHeight;
     this.dyeWidth = dyeWidth;
     this.dyeHeight = dyeHeight;
 
-    // Check extensions for float/half-float renderable + linear-filtered textures in WebGL2
+    // Check WebGL2 renderable float texture extension (no WebGL1 OES_texture_half_float_linear check)
     const extFloat = gl.getExtension("EXT_color_buffer_float");
-    const extLinear = gl.getExtension("OES_texture_half_float_linear");
     if (!extFloat) {
       console.warn("EXT_color_buffer_float not supported. Checking half-float/fallback FBO support...");
-    }
-    if (!extLinear) {
-      console.warn("OES_texture_half_float_linear not supported. Using fallback filtering if needed.");
     }
 
     // Compile programs
@@ -626,7 +622,7 @@ export class FluidSolver {
     // 2c. Apply Vorticity Confinement (swirling eddies around obstacles)
     gl.useProgram(this.vorticityProgram);
     gl.uniform2f(gl.getUniformLocation(this.vorticityProgram, "uTexelSize"), texelX, texelY);
-    gl.uniform1f(gl.getUniformLocation(this.vorticityProgram, "uCurlStrength"), 16.0);
+    gl.uniform1f(gl.getUniformLocation(this.vorticityProgram, "uCurlStrength"), 28.0);
     gl.uniform1f(gl.getUniformLocation(this.vorticityProgram, "uDt"), dt);
 
     gl.activeTexture(gl.TEXTURE0);

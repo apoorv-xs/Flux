@@ -15,7 +15,8 @@ export default function CanvasCards({
   activeTool,
   toScreen,
   startDragNode,
-  startResizeNode
+  startResizeNode,
+  isCleanMode = false
 }) {
   return (
     <div
@@ -144,8 +145,8 @@ export default function CanvasCards({
           );
         }
 
-        // Gizmo circles for Emitters/Tunnels/Vortexes
-        if (['emitter', 'windTunnel', 'vortex'].includes(node.type)) {
+        // Gizmo circles for Emitters/Tunnels/Vortexes (hidden in Clean Capture Mode)
+        if (!isCleanMode && ['emitter', 'windTunnel', 'vortex'].includes(node.type)) {
           const size = 36;
           const isSelected = selectedNodeId === node.id;
 

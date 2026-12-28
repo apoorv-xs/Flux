@@ -21,6 +21,20 @@ import {
 
 export default function App() {
   const isMobileInit = typeof window !== 'undefined' && window.innerWidth < 768;
+  const computeInitialView = () => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const z = vw < 768 ? 0.45 : (vw >= 1800 ? 1.1 : 1.0);
+    // Center the default FLUX card (x: 420..760 -> center 590, y: 280..430 -> center 355)
+    return {
+      zoom: z,
+      panOffset: {
+        x: Math.round(vw / 2 - 590 * z),
+        y: Math.round(vh / 2 - 355 * z)
+      }
+    };
+  };
+  const initialView = computeInitialView();
 
   // Pre-seed some objects on load to showcase immediate fluid dynamics beauty
   const [nodes, setNodes] = useState([
@@ -35,7 +49,7 @@ export default function App() {
       emitterMode: 'sweep',
       emitterSweepSpeed: 1.4,
       emitterSweepRange: 30,
-      chromatic: true,
+      chromatic: false,
       color: [0.85, 0.25, 1.0] // Electric violet-magenta
     },
     {
@@ -45,10 +59,11 @@ export default function App() {
       y: 460,
       angle: 20,
       speed: 95,
+      radius: 0.011,
       emitterMode: 'sweep',
       emitterSweepSpeed: 1.65,
       emitterSweepRange: 30,
-      chromatic: true,
+      chromatic: false,
       color: [0.0, 0.92, 1.0] // Electric cyan
     },
     {
@@ -100,19 +115,20 @@ export default function App() {
   const [renderMode, setRenderMode] = useState(0); // 0: Dye, 1: Velocity, 2: Obstacles
 
   // Fluid math parameters
-  const [viscosity, setViscosity] = useState(0.8);
-  const [dissipation, setDissipation] = useState(0.992); // Dye dissipation (controls fade speed)
+  const [viscosity, setViscosity] = useState(0.3);
+  const [dissipation, setDissipation] = useState(0.995); // Dye dissipation (controls fade speed)
   const [timeStep, setTimeStep] = useState(0.016);
   const [smokeColor, setSmokeColor] = useState([0.0, 0.94, 1.0]); // Cyan cursor paint
 
   // Interactive UI layout states (Inspector starts closed for full-bleed canvas)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [isCompilerOpen, setIsCompilerOpen] = useState(false);
+  const [isCleanMode, setIsCleanMode] = useState(false);
   const [activeTool, setActiveTool] = useState('select'); // select, pan, add-*
 
-  // Canvas coordinates offsets (initially centered)
-  const [zoom, setZoom] = useState(isMobileInit ? 0.45 : 1.0);
-  const [panOffset, setPanOffset] = useState(isMobileInit ? { x: 10, y: 245 } : { x: 160, y: 80 });
+  // Canvas coordinates offsets (dynamically centered to FLUX card)
+  const [zoom, setZoom] = useState(initialView.zoom);
+  const [panOffset, setPanOffset] = useState(initialView.panOffset);
 
   // Key hooks (Delete or Backspace to remove nodes, V/H for tool switching)
   useEffect(() => {
@@ -139,6 +155,8 @@ export default function App() {
         setActiveTool('add-tunnel');
       } else if (e.key.toLowerCase() === 's') {
         setActiveTool('add-obstacle');
+      } else if (e.key.toLowerCase() === 'u') {
+        setIsCleanMode(prev => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -181,9 +199,11 @@ export default function App() {
         setZoom={setZoom}
         panOffset={panOffset}
         setPanOffset={setPanOffset}
+        isCleanMode={isCleanMode}
       />
 
       {/* 2. Floating Top Header */}
+      {!isCleanMode && (
       <header className="glass-panel flux-header">
         <div className="flux-brand">
           <Waves size={16} style={{ color: '#f4f4f5', flexShrink: 0 }} />
@@ -240,9 +260,10 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* 3. Floating Left Toolbar */}
-      <div className="glass-panel flux-toolbar">
+      <div className="glass-panel flux-toolbar" style={{ display: isCleanMode ? 'none' : undefined }}>
         <button
           className={`btn-neon secondary ${activeTool === 'select' ? 'active' : ''}`}
           style={{ width: '38px', height: '38px', borderRadius: '8px', padding: 0, justifyContent: 'center' }}
@@ -304,7 +325,8 @@ export default function App() {
       <div
         className={`glass-panel flux-inspector ${isInspectorOpen ? 'open' : 'closed'}`}
         style={{
-          bottom: isCompilerOpen ? '320px' : '20px'
+          bottom: isCompilerOpen ? '320px' : '20px',
+          display: isCleanMode ? 'none' : undefined
         }}
       >
         <Inspector
@@ -331,6 +353,7 @@ export default function App() {
       {/* 5. Collapsible Bottom Compiler Drawer */}
       <div
         className={`glass-panel flux-compiler ${isCompilerOpen ? 'open' : 'closed'} ${isInspectorOpen ? 'with-inspector' : ''}`}
+        style={{ display: isCleanMode ? 'none' : undefined }}
       >
         <Compiler
           nodes={nodes}
@@ -344,7 +367,8 @@ export default function App() {
       <div
         className="glass-panel flux-zoombar"
         style={{
-          bottom: isCompilerOpen ? '310px' : '20px'
+          bottom: isCompilerOpen ? '310px' : '20px',
+          display: isCleanMode ? 'none' : undefined
         }}
       >
         <button
@@ -385,9 +409,9 @@ export default function App() {
           className="btn-neon secondary"
           style={{ padding: '2px 8px', fontSize: '9px', borderRadius: '6px', height: '22px' }}
           onClick={() => {
-            const mobile = window.innerWidth < 768;
-            setZoom(mobile ? 0.45 : 1.0);
-            setPanOffset(mobile ? { x: 10, y: 245 } : { x: 160, y: 80 });
+            const view = computeInitialView();
+            setZoom(view.zoom);
+            setPanOffset(view.panOffset);
           }}
           title="Reset View"
         >
@@ -396,6 +420,7 @@ export default function App() {
       </div>
 
       {/* 7. Subtle Bottom-Right Attribution Pill */}
+      {!isCleanMode && (
       <a
         href="https://apoorv-xs.vercel.app/sprint"
         target="_blank"
@@ -404,6 +429,7 @@ export default function App() {
       >
         Built by Apoorv
       </a>
+      )}
     </div>
   );
 }
